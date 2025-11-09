@@ -120,12 +120,31 @@ func (h *APIHandler) AddBookHandler(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusBadRequest, "Missing required fields: title and open_library_id")
 		return
 	}
-	// Author is highly recommended but might be missing in some OL entries
-	if book.Author == "" {
-		slog.Warn("Adding book with missing author", 
-			"title", book.Title, 
+
+	// Handle authors: convert AuthorNames string to Authors slice if needed
+	if len(book.Authors) == 0 && book.AuthorNames != "" {
+		// Split comma-separated author names into individual authors
+		authorNames := strings.Split(book.AuthorNames, ",")
+		book.Authors = make([]model.Author, 0, len(authorNames))
+		for _, name := range authorNames {
+			trimmed := strings.TrimSpace(name)
+			if trimmed != "" {
+				book.Authors = append(book.Authors, model.Author{Name: trimmed})
+			}
+		}
+	}
+
+	// Ensure at least one author
+	if len(book.Authors) == 0 {
+		slog.Warn("Adding book with missing author",
+			"title", book.Title,
 			"openLibraryID", book.OpenLibraryID)
-		book.Author = "Unknown Author" // Provide a default or handle differently
+		book.Authors = []model.Author{{Name: "Unknown Author"}}
+	}
+
+	// Handle series: convert SeriesName string to Series object if needed
+	if book.Series == nil && book.SeriesName != "" {
+		book.Series = &model.Series{Name: book.SeriesName}
 	}
 
 	// Set default status if not provided or invalid
