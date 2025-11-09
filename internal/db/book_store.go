@@ -15,7 +15,7 @@ type BookStore interface {
 	GetBookByID(id int64) (*model.Book, error)
 	UpdateBookStatus(id int64, status model.BookStatus) error
 	UpdateBookType(id int64, bookType model.BookType) error
-	UpdateBookDetails(id int64, rating *int, comments *string, series *string, seriesIndex *int) error
+	UpdateBookDetails(id int64, rating *int, comments *string, series *string, seriesIndex *int, bookType *model.BookType) error
 	DeleteBook(id int64) error
 }
 
@@ -288,16 +288,21 @@ func (s *SQLiteBookStore) UpdateBookType(id int64, bookType model.BookType) erro
 	return nil
 }
 
-// UpdateBookDetails updates the rating, comments, series info of a specific book.
+// UpdateBookDetails updates the rating, comments, series info, and type of a specific book.
 // It handles NULL values correctly.
-func (s *SQLiteBookStore) UpdateBookDetails(id int64, rating *int, comments *string, series *string, seriesIndex *int) error {
+func (s *SQLiteBookStore) UpdateBookDetails(id int64, rating *int, comments *string, series *string, seriesIndex *int, bookType *model.BookType) error {
 	// Validate rating if provided
 	if rating != nil && (*rating < 1 || *rating > 10) {
 		return fmt.Errorf("rating must be between 1 and 10")
 	}
 
-	query := `UPDATE books SET rating = ?, comments = ?, series = ?, series_index = ? WHERE id = ?;`
-	slog.Info("SQL: Executing UpdateBookDetails query", "rating", rating, "comments", comments, "series", series, "seriesIndex", seriesIndex, "id", id)
+	// Validate book type if provided
+	if bookType != nil && !bookType.IsValid() {
+		return fmt.Errorf("invalid book type: %s", *bookType)
+	}
+
+	query := `UPDATE books SET rating = ?, comments = ?, series = ?, series_index = ?, type = ? WHERE id = ?;`
+	slog.Info("SQL: Executing UpdateBookDetails query", "rating", rating, "comments", comments, "series", series, "seriesIndex", seriesIndex, "type", bookType, "id", id)
 
 	stmt, err := s.DB.Prepare(query)
 	if err != nil {
@@ -320,14 +325,14 @@ func (s *SQLiteBookStore) UpdateBookDetails(id int64, rating *int, comments *str
 	} else {
 		sqlComments = nil // This will be translated to NULL by the driver
 	}
-	
+
 	var sqlSeries interface{}
 	if series != nil {
 		sqlSeries = *series
 	} else {
 		sqlSeries = nil
 	}
-	
+
 	var sqlSeriesIndex interface{}
 	if seriesIndex != nil {
 		sqlSeriesIndex = *seriesIndex
@@ -335,7 +340,14 @@ func (s *SQLiteBookStore) UpdateBookDetails(id int64, rating *int, comments *str
 		sqlSeriesIndex = nil
 	}
 
-	res, err := stmt.Exec(sqlRating, sqlComments, sqlSeries, sqlSeriesIndex, id)
+	var sqlType interface{}
+	if bookType != nil {
+		sqlType = *bookType
+	} else {
+		sqlType = nil
+	}
+
+	res, err := stmt.Exec(sqlRating, sqlComments, sqlSeries, sqlSeriesIndex, sqlType, id)
 	if err != nil {
 		slog.Error("SQL Error: Executing UpdateBookDetails statement failed", "error", err)
 		return fmt.Errorf("failed to execute update details statement: %w", err)
