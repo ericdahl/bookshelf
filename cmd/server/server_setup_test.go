@@ -26,7 +26,7 @@ func TestSetupRouter(t *testing.T) {
 	defer database.Close()
 
 	// Create book store and API handler
-	bookStore := db.NewSQLiteBookStore(database)
+	bookStore := db.NewDuckDBBookStore(database)
 	apiHandler := api.NewAPIHandler(bookStore)
 
 	// Set up router

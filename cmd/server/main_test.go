@@ -95,7 +95,7 @@ func TestParseFlags(t *testing.T) {
 
 			// Parse flags
 			port := flag.Int("port", 8080, "Port number for the HTTP server")
-			dbFile := flag.String("db-file", "./bookshelf.db", "Path to the SQLite database file")
+			dbFile := flag.String("db-file", "./bookshelf.db", "Path to the DuckDB database file")
 			webDir := flag.String("web-dir", "./web", "Directory containing static web assets")
 			verbose := flag.Bool("verbose", false, "Enable verbose logging (Debug level)")
 			logFormat := flag.String("log-format", "text", "Log format: 'json' or 'text' (default: text)")

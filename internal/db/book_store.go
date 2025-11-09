@@ -19,19 +19,24 @@ type BookStore interface {
 	DeleteBook(id int64) error
 }
 
-// SQLiteBookStore implements the BookStore interface using SQLite.
-type SQLiteBookStore struct {
+// DuckDBBookStore implements the BookStore interface using DuckDB.
+type DuckDBBookStore struct {
 	DB *sql.DB
 }
 
-// NewSQLiteBookStore creates a new SQLiteBookStore.
-func NewSQLiteBookStore(db *sql.DB) *SQLiteBookStore {
-	return &SQLiteBookStore{DB: db}
+// NewDuckDBBookStore creates a new DuckDBBookStore.
+func NewDuckDBBookStore(db *sql.DB) *DuckDBBookStore {
+	return &DuckDBBookStore{DB: db}
+}
+
+// Deprecated: Use NewDuckDBBookStore instead.
+func NewSQLiteBookStore(db *sql.DB) *DuckDBBookStore {
+	return NewDuckDBBookStore(db)
 }
 
 // AddBook inserts a new book into the database.
 // It sets the book's ID after successful insertion.
-func (s *SQLiteBookStore) AddBook(book *model.Book) (int64, error) {
+func (s *DuckDBBookStore) AddBook(book *model.Book) (int64, error) {
 	// Default status if not provided (though handler should ensure it)
 	if book.Status == "" {
 		book.Status = model.StatusWantToRead // Or Currently Reading as per initial request? Let's stick to Want to Read for now.
@@ -82,7 +87,7 @@ func (s *SQLiteBookStore) AddBook(book *model.Book) (int64, error) {
 }
 
 // GetBooks retrieves all books from the database.
-func (s *SQLiteBookStore) GetBooks() ([]model.Book, error) {
+func (s *DuckDBBookStore) GetBooks() ([]model.Book, error) {
 	query := `SELECT id, title, author, open_library_id, isbn, status, type, rating, comments, cover_url, series, series_index FROM books ORDER BY title;`
 	slog.Info("SQL: Executing GetBooks query")
 
@@ -154,7 +159,7 @@ func (s *SQLiteBookStore) GetBooks() ([]model.Book, error) {
 }
 
 // GetBookByID retrieves a single book by its ID.
-func (s *SQLiteBookStore) GetBookByID(id int64) (*model.Book, error) {
+func (s *DuckDBBookStore) GetBookByID(id int64) (*model.Book, error) {
 	query := `SELECT id, title, author, open_library_id, isbn, status, type, rating, comments, cover_url, series, series_index FROM books WHERE id = ?;`
 	slog.Info("SQL: Executing GetBookByID query", "id", id)
 
@@ -215,7 +220,7 @@ func (s *SQLiteBookStore) GetBookByID(id int64) (*model.Book, error) {
 }
 
 // UpdateBookStatus updates the status of a specific book.
-func (s *SQLiteBookStore) UpdateBookStatus(id int64, status model.BookStatus) error {
+func (s *DuckDBBookStore) UpdateBookStatus(id int64, status model.BookStatus) error {
 	if !status.IsValid() {
 		return fmt.Errorf("invalid status provided: %s", status)
 	}
@@ -252,7 +257,7 @@ func (s *SQLiteBookStore) UpdateBookStatus(id int64, status model.BookStatus) er
 }
 
 // UpdateBookType updates the type of a specific book.
-func (s *SQLiteBookStore) UpdateBookType(id int64, bookType model.BookType) error {
+func (s *DuckDBBookStore) UpdateBookType(id int64, bookType model.BookType) error {
 	if !bookType.IsValid() {
 		return fmt.Errorf("invalid book type provided: %s", bookType)
 	}
@@ -290,7 +295,7 @@ func (s *SQLiteBookStore) UpdateBookType(id int64, bookType model.BookType) erro
 
 // UpdateBookDetails updates the rating, comments, series info of a specific book.
 // It handles NULL values correctly.
-func (s *SQLiteBookStore) UpdateBookDetails(id int64, rating *int, comments *string, series *string, seriesIndex *int) error {
+func (s *DuckDBBookStore) UpdateBookDetails(id int64, rating *int, comments *string, series *string, seriesIndex *int) error {
 	// Validate rating if provided
 	if rating != nil && (*rating < 1 || *rating > 10) {
 		return fmt.Errorf("rating must be between 1 and 10")
@@ -357,7 +362,7 @@ func (s *SQLiteBookStore) UpdateBookDetails(id int64, rating *int, comments *str
 }
 
 // DeleteBook removes a book from the database by its ID.
-func (s *SQLiteBookStore) DeleteBook(id int64) error {
+func (s *DuckDBBookStore) DeleteBook(id int64) error {
 	query := `DELETE FROM books WHERE id = ?;`
 
 	result, err := s.DB.Exec(query, id)
