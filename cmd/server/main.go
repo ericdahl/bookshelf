@@ -33,7 +33,7 @@ func main() {
 	port := flag.Int("port", 8080, "Port number for the HTTP server")
 	// Default DB location relative to executable or CWD
 	defaultDbPath := "./bookshelf.db"
-	dbFile := flag.String("db-file", defaultDbPath, "Path to the SQLite database file")
+	dbFile := flag.String("db-file", defaultDbPath, "Path to the DuckDB database file")
 	webDir := flag.String("web-dir", "./web", "Directory containing static web assets (HTML, CSS, JS)")
 	verbose := flag.Bool("verbose", false, "Enable verbose logging (Debug level)")
 	logFormat := flag.String("log-format", "text", "Log format: 'json' or 'text' (default: text)")
@@ -97,7 +97,7 @@ func main() {
 	}()
 
 	// Create Book Store
-	bookStore := db.NewSQLiteBookStore(database)
+	bookStore := db.NewDuckDBBookStore(database)
 
 	// Create API Handler
 	apiHandler := api.NewAPIHandler(bookStore)

@@ -5,14 +5,14 @@ import (
 	"reflect"
 	"testing"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/marcboeker/go-duckdb"
 	"github.com/ericdahl/bookshelf/internal/model"
 )
 
-// setupTestDB creates a new in-memory SQLite database for testing
-func setupTestDB(t *testing.T) (*sql.DB, *SQLiteBookStore) {
+// setupTestDB creates a new in-memory DuckDB database for testing
+func setupTestDB(t *testing.T) (*sql.DB, *DuckDBBookStore) {
 	t.Helper()
-	db, err := sql.Open("sqlite3", ":memory:")
+	db, err := sql.Open("duckdb", "")
 	if err != nil {
 		t.Fatalf("Failed to open in-memory database: %v", err)
 	}
@@ -23,7 +23,7 @@ func setupTestDB(t *testing.T) (*sql.DB, *SQLiteBookStore) {
 		t.Fatalf("Failed to create schema: %v", err)
 	}
 
-	store := NewSQLiteBookStore(db)
+	store := NewDuckDBBookStore(db)
 	return db, store
 }
 

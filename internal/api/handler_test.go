@@ -15,12 +15,12 @@ import (
 	"github.com/ericdahl/bookshelf/internal/model"
 	"github.com/gorilla/mux"
 	"github.com/klauspost/compress/gzip"
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/marcboeker/go-duckdb"
 )
 
 var (
 	testDB      *sql.DB
-	testStore   *db.SQLiteBookStore
+	testStore   *db.DuckDBBookStore
 	testHandler *APIHandler
 	testRouter  *mux.Router
 )
@@ -32,9 +32,9 @@ func itoa(n int64) string {
 
 // setupTestAPI sets up a test database and API handler for testing
 func setupTestAPI() error {
-	// Create an in-memory SQLite database for testing
+	// Create an in-memory DuckDB database for testing
 	var err error
-	testDB, err = sql.Open("sqlite3", ":memory:")
+	testDB, err = sql.Open("duckdb", "")
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func setupTestAPI() error {
 	}
 
 	// Create the test store and handler
-	testStore = db.NewSQLiteBookStore(testDB)
+	testStore = db.NewDuckDBBookStore(testDB)
 	testHandler = NewAPIHandler(testStore)
 
 	// Set up the router
