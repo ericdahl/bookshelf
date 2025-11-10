@@ -237,7 +237,7 @@ func TestUpdateBookDetails(t *testing.T) {
 	newComments := "Updated comments"
 	var series *string
 	var seriesIndex *int
-	err = store.UpdateBookDetails(id, &newRating, &newComments, series, seriesIndex)
+	err = store.UpdateBookDetails(id, &newRating, &newComments, series, seriesIndex, nil)
 	if err != nil {
 		t.Fatalf("UpdateBookDetails failed: %v", err)
 	}
@@ -256,7 +256,7 @@ func TestUpdateBookDetails(t *testing.T) {
 	}
 
 	// Test clearing details (setting to null)
-	err = store.UpdateBookDetails(id, nil, nil, nil, nil)
+	err = store.UpdateBookDetails(id, nil, nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("UpdateBookDetails with nil values failed: %v", err)
 	}
@@ -276,13 +276,13 @@ func TestUpdateBookDetails(t *testing.T) {
 
 	// Test with invalid rating
 	invalidRating := 11
-	err = store.UpdateBookDetails(id, &invalidRating, nil, nil, nil)
+	err = store.UpdateBookDetails(id, &invalidRating, nil, nil, nil, nil)
 	if err == nil {
 		t.Errorf("Expected error when updating with invalid rating")
 	}
 
 	// Test updating non-existent book
-	err = store.UpdateBookDetails(999, &newRating, &newComments, nil, nil)
+	err = store.UpdateBookDetails(999, &newRating, &newComments, nil, nil, nil)
 	if err == nil {
 		t.Errorf("Expected error when updating non-existent book")
 	}

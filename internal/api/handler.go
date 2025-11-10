@@ -250,7 +250,7 @@ func (h *APIHandler) UpdateBookTypeHandler(w http.ResponseWriter, r *http.Reques
 	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Book type updated successfully"})
 }
 
-// UpdateBookDetailsHandler handles PUT /api/books/{id}/details requests (for rating, comments, and series info).
+// UpdateBookDetailsHandler handles PUT /api/books/{id}/details requests (for rating, comments, series info, and type).
 func (h *APIHandler) UpdateBookDetailsHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	idStr, ok := vars["id"]
@@ -266,10 +266,11 @@ func (h *APIHandler) UpdateBookDetailsHandler(w http.ResponseWriter, r *http.Req
 
 	// Use pointers in the payload struct to detect if a field was provided (even if null)
 	var payload struct {
-		Rating      *int    `json:"rating"`        // Pointer allows distinguishing between 0 and not provided/null
-		Comments    *string `json:"comments"`      // Pointer allows distinguishing between "" and not provided/null
-		Series      *string `json:"series"`        // Name of series
-		SeriesIndex *int    `json:"series_index"` // Position in series
+		Rating      *int            `json:"rating"`        // Pointer allows distinguishing between 0 and not provided/null
+		Comments    *string         `json:"comments"`      // Pointer allows distinguishing between "" and not provided/null
+		Series      *string         `json:"series"`        // Name of series
+		SeriesIndex *int            `json:"series_index"` // Position in series
+		Type        *model.BookType `json:"type"`         // Book type (book or audiobook)
 	}
 
 	decoder := json.NewDecoder(r.Body)
@@ -287,24 +288,28 @@ func (h *APIHandler) UpdateBookDetailsHandler(w http.ResponseWriter, r *http.Req
 		respondWithError(w, http.StatusBadRequest, "Rating must be between 1 and 10")
 		return
 	}
-	
+
 	// Validate series index if provided
 	if payload.SeriesIndex != nil && *payload.SeriesIndex <= 0 {
 		respondWithError(w, http.StatusBadRequest, "Series index must be greater than 0")
 		return
 	}
-	
+
+	// Validate type if provided
+	if payload.Type != nil && !payload.Type.IsValid() {
+		respondWithError(w, http.StatusBadRequest, "Invalid type value. Must be 'book' or 'audiobook'")
+		return
+	}
+
 	// If series is null/empty but series_index is provided, return error
 	if (payload.Series == nil || *payload.Series == "") && payload.SeriesIndex != nil {
 		respondWithError(w, http.StatusBadRequest, "Cannot provide series_index without series name")
 		return
 	}
 
-	// If only some fields are provided, get existing book to preserve other fields
+	// Fetch existing book if ANY field is not provided to preserve existing values
 	var existingBook *model.Book
-	if payload.Rating != nil && payload.Comments == nil || 
-	   payload.Rating == nil && payload.Comments != nil ||
-	   payload.Series != nil && (payload.SeriesIndex == nil && !(*payload.Series == "")) {
+	if payload.Rating == nil || payload.Comments == nil || payload.Series == nil || payload.SeriesIndex == nil || payload.Type == nil {
 		var err error
 		existingBook, err = h.Store.GetBookByID(id)
 		if err != nil {
@@ -330,9 +335,12 @@ func (h *APIHandler) UpdateBookDetailsHandler(w http.ResponseWriter, r *http.Req
 	if payload.SeriesIndex == nil && existingBook != nil {
 		payload.SeriesIndex = existingBook.SeriesIndex
 	}
+	if payload.Type == nil && existingBook != nil {
+		payload.Type = &existingBook.Type
+	}
 
 	// Perform the update
-	err = h.Store.UpdateBookDetails(id, payload.Rating, payload.Comments, payload.Series, payload.SeriesIndex)
+	err = h.Store.UpdateBookDetails(id, payload.Rating, payload.Comments, payload.Series, payload.SeriesIndex, payload.Type)
 	if err != nil {
 		// Differentiate between Not Found (404) and other errors (500)
 		if strings.Contains(err.Error(), "not found") { // Basic check
@@ -461,23 +469,6 @@ func (h *APIHandler) SearchBooksHandler(w http.ResponseWriter, r *http.Request) 
 	existingBooksMap := make(map[string]model.Book)
 	for _, book := range existingBooks {
 		existingBooksMap[book.OpenLibraryID] = book
-	}
-
-	// Also check for books in the local database matching the search query
-	booksInDB, err := h.Store.GetBooks()
-	if err != nil {
-		slog.Error("Error retrieving books from database for search", "error", err)
-		// Continue with API results only
-	} else {
-		// Filter books that match the search query in title or author
-		queryLower := strings.ToLower(query)
-		for _, book := range booksInDB {
-			if strings.Contains(strings.ToLower(book.Title), queryLower) || 
-			   strings.Contains(strings.ToLower(book.Author), queryLower) {
-				// Make sure this book's OpenLibraryID is in the existingBooksMap
-				existingBooksMap[book.OpenLibraryID] = book
-			}
-		}
 	}
 
 	// Transform the results into our desired format
