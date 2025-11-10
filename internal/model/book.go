@@ -1,5 +1,7 @@
 package model
 
+import "time"
+
 // BookStatus represents the reading status of a book.
 type BookStatus string
 
@@ -37,11 +39,28 @@ func (t BookType) IsValid() bool {
 	}
 }
 
+// Author represents an author in the system.
+type Author struct {
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+}
+
+// Series represents a book series.
+type Series struct {
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+}
+
 // Book represents a book entry in the bookshelf.
 type Book struct {
 	ID            int64      `json:"id"`
 	Title         string     `json:"title"`
-	Author        string     `json:"author"`
+	Authors       []Author   `json:"authors"`         // Normalized: list of author objects
+	AuthorNames   string     `json:"author,omitempty"` // Computed field: comma-separated author names for backward compatibility
 	OpenLibraryID string     `json:"open_library_id"` // e.g., OL7353617M
 	ISBN          string     `json:"isbn,omitempty"`  // Optional, but useful
 	Status        BookStatus `json:"status"`
@@ -49,8 +68,11 @@ type Book struct {
 	Rating        *int       `json:"rating,omitempty"`   // Pointer to allow null, 1-10
 	Comments      *string    `json:"comments,omitempty"` // Pointer to allow null
 	CoverURL      *string    `json:"cover_url,omitempty"` // URL for the book cover image
-	Series        *string    `json:"series,omitempty"`    // Name of the series (optional)
+	Series        *Series    `json:"series,omitempty"`    // Normalized: series object
+	SeriesName    string     `json:"series_name,omitempty"` // Computed field: series name for backward compatibility
 	SeriesIndex   *int       `json:"series_index,omitempty"` // Position in the series (optional)
+	CreatedAt     time.Time  `json:"created_at,omitempty"`
+	UpdatedAt     time.Time  `json:"updated_at,omitempty"`
 }
 
 // Validate checks the book data for validity.
